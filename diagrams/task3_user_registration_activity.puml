@@ -20,11 +20,12 @@ partition "Frontend" {
 
 partition "Backend API" {
   :Принять запрос;
+  :Получить или сгенерировать\nrequestId;
   :Проверить Content-Type;
   if (Content-Type корректный?) then (Да)
     :Распарсить JSON;
   else (Нет)
-    :Вернуть 400 Bad Request;
+    :Вернуть 415 Unsupported Media Type;
     stop
   endif
 
@@ -81,6 +82,7 @@ partition "Backend API" {
   if (Phone свободен или не передан?) then (Да)
     :Сгенерировать userId;
     :Посчитать password hash;
+    :Определить начальный статус\nпользователя;
     :Открыть транзакцию;
   else (Нет)
     :Вернуть 409 Phone Already Exists;
@@ -97,7 +99,7 @@ partition "Database" {
 partition "Backend API" {
   :Отправить событие\nна email-подтверждение;
   :Сформировать ответ\nбез пароля и токенов;
-  :Вернуть 201 Created;
+  :Вернуть 201 Created\nс requestId;
 }
 
 partition "Frontend" {

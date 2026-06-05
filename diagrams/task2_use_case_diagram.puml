@@ -13,6 +13,7 @@ rectangle "Личный кабинет продавца / маркетплейс
   usecase "Создать карточку товара" as UC_Create
   usecase "Сохранить черновик" as UC_Draft
   usecase "Заполнить характеристики,\nцену, остаток и изображения" as UC_Fill
+  usecase "Проверить права,\nкатегорию и SKU" as UC_Validate
   usecase "Отправить товар\nна публикацию" as UC_Send
   usecase "Проверить карточку\nна модерации" as UC_Moderate
   usecase "Опубликовать товар\nна витрине" as UC_Publish
@@ -35,6 +36,7 @@ Buyer --> UC_View
 
 UC_Create .> UC_Fill : <<include>>
 UC_Send .> UC_Fill : <<include>>
+UC_Send .> UC_Validate : <<include>>
 UC_Send .> UC_Moderate : <<include>>
 UC_Moderate .> UC_Publish : <<extend>>\nесли проверка успешна
 UC_Moderate .> UC_Reject : <<extend>>\nесли есть нарушения

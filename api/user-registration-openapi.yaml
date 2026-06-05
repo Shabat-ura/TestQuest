@@ -21,6 +21,14 @@ paths:
             type: string
             example: ru-RU
           description: Язык сообщений об ошибках.
+        - name: X-Request-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            format: uuid
+            example: 0f5c3d4a-6f7b-45a8-8c68-94d6f6fd4c79
+          description: Correlation id запроса. Если не передан, backend генерирует его самостоятельно.
       requestBody:
         required: true
         content:
@@ -54,6 +62,7 @@ paths:
                     phone: '+79991234567'
                     status: pending_email_confirmation
                     createdAt: '2026-06-05T14:20:00Z'
+                    requestId: 0f5c3d4a-6f7b-45a8-8c68-94d6f6fd4c79
         '400':
           description: Request validation failed.
           content:
@@ -71,6 +80,7 @@ paths:
                           message: Email has invalid format
                         - field: password
                           message: Password must contain at least 8 characters, one letter and one digit
+                    requestId: 0f5c3d4a-6f7b-45a8-8c68-94d6f6fd4c79
         '409':
           description: User with provided email or phone already exists.
           content:
@@ -83,6 +93,20 @@ paths:
                     error:
                       code: EMAIL_ALREADY_EXISTS
                       message: User with this email already exists
+                    requestId: 0f5c3d4a-6f7b-45a8-8c68-94d6f6fd4c79
+        '415':
+          description: Unsupported media type.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                unsupportedMediaType:
+                  value:
+                    error:
+                      code: UNSUPPORTED_MEDIA_TYPE
+                      message: Content-Type must be application/json
+                    requestId: 0f5c3d4a-6f7b-45a8-8c68-94d6f6fd4c79
         '422':
           description: Business validation failed.
           content:
@@ -95,6 +119,7 @@ paths:
                     error:
                       code: TERMS_NOT_ACCEPTED
                       message: Terms must be accepted
+                    requestId: 0f5c3d4a-6f7b-45a8-8c68-94d6f6fd4c79
         '429':
           description: Too many registration attempts.
           content:
@@ -107,6 +132,7 @@ paths:
                     error:
                       code: RATE_LIMIT_EXCEEDED
                       message: Too many registration attempts
+                    requestId: 0f5c3d4a-6f7b-45a8-8c68-94d6f6fd4c79
         '500':
           description: Unexpected backend error.
           content:
@@ -119,6 +145,7 @@ paths:
                     error:
                       code: INTERNAL_ERROR
                       message: Internal server error
+                    requestId: 0f5c3d4a-6f7b-45a8-8c68-94d6f6fd4c79
         '503':
           description: Database or critical dependency is unavailable.
           content:
@@ -131,6 +158,7 @@ paths:
                     error:
                       code: SERVICE_UNAVAILABLE
                       message: Service temporarily unavailable
+                    requestId: 0f5c3d4a-6f7b-45a8-8c68-94d6f6fd4c79
 components:
   schemas:
     RegisterUserRequest:
@@ -189,6 +217,7 @@ components:
         - phone
         - status
         - createdAt
+        - requestId
       properties:
         id:
           type: string
@@ -218,11 +247,16 @@ components:
           type: string
           format: date-time
           example: '2026-06-05T14:20:00Z'
+        requestId:
+          type: string
+          format: uuid
+          example: 0f5c3d4a-6f7b-45a8-8c68-94d6f6fd4c79
     ErrorResponse:
       type: object
       additionalProperties: false
       required:
         - error
+        - requestId
       properties:
         error:
           type: object
@@ -252,3 +286,7 @@ components:
                   message:
                     type: string
                     example: Email has invalid format
+        requestId:
+          type: string
+          format: uuid
+          example: 0f5c3d4a-6f7b-45a8-8c68-94d6f6fd4c79
