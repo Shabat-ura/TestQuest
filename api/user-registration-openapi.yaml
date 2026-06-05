@@ -1,0 +1,254 @@
+openapi: 3.0.3
+info:
+  title: User Registration API
+  version: 1.0.0
+  description: REST API для регистрации пользователя при нажатии кнопки Register.
+servers:
+  - url: https://api.example.com
+paths:
+  /api/v1/users/register:
+    post:
+      summary: Register user
+      description: Создает нового пользователя и возвращает данные созданной учетной записи без пароля.
+      operationId: registerUser
+      tags:
+        - Users
+      parameters:
+        - name: Accept-Language
+          in: header
+          required: false
+          schema:
+            type: string
+            example: ru-RU
+          description: Язык сообщений об ошибках.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterUserRequest'
+            examples:
+              success:
+                summary: Valid registration request
+                value:
+                  email: ivan.petrov@example.com
+                  password: Password123
+                  firstName: Ivan
+                  lastName: Petrov
+                  phone: '+79991234567'
+                  termsAccepted: true
+      responses:
+        '201':
+          description: User successfully created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisterUserResponse'
+              examples:
+                success:
+                  value:
+                    id: 7b4f91f2-2b8d-4d41-8b37-83e2d2d8d74d
+                    email: ivan.petrov@example.com
+                    firstName: Ivan
+                    lastName: Petrov
+                    phone: '+79991234567'
+                    status: pending_email_confirmation
+                    createdAt: '2026-06-05T14:20:00Z'
+        '400':
+          description: Request validation failed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                validationError:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Request validation failed
+                      fields:
+                        - field: email
+                          message: Email has invalid format
+                        - field: password
+                          message: Password must contain at least 8 characters, one letter and one digit
+        '409':
+          description: User with provided email or phone already exists.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                emailAlreadyExists:
+                  value:
+                    error:
+                      code: EMAIL_ALREADY_EXISTS
+                      message: User with this email already exists
+        '422':
+          description: Business validation failed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                termsNotAccepted:
+                  value:
+                    error:
+                      code: TERMS_NOT_ACCEPTED
+                      message: Terms must be accepted
+        '429':
+          description: Too many registration attempts.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                rateLimit:
+                  value:
+                    error:
+                      code: RATE_LIMIT_EXCEEDED
+                      message: Too many registration attempts
+        '500':
+          description: Unexpected backend error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                internalError:
+                  value:
+                    error:
+                      code: INTERNAL_ERROR
+                      message: Internal server error
+        '503':
+          description: Database or critical dependency is unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                unavailable:
+                  value:
+                    error:
+                      code: SERVICE_UNAVAILABLE
+                      message: Service temporarily unavailable
+components:
+  schemas:
+    RegisterUserRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - email
+        - password
+        - firstName
+        - lastName
+        - termsAccepted
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          description: Email пользователя. Должен быть уникальным.
+          example: ivan.petrov@example.com
+        password:
+          type: string
+          minLength: 8
+          maxLength: 64
+          pattern: '^(?=.*[A-Za-z])(?=.*\d).{8,64}$'
+          description: Пароль пользователя. Минимум одна буква и одна цифра.
+          example: Password123
+        firstName:
+          type: string
+          minLength: 1
+          maxLength: 50
+          pattern: '^[A-Za-zА-Яа-яЁё -]+$'
+          example: Ivan
+        lastName:
+          type: string
+          minLength: 1
+          maxLength: 50
+          pattern: '^[A-Za-zА-Яа-яЁё -]+$'
+          example: Petrov
+        phone:
+          type: string
+          nullable: true
+          pattern: '^\+[1-9]\d{7,14}$'
+          description: Телефон в формате E.164. Если передан, должен быть уникальным.
+          example: '+79991234567'
+        termsAccepted:
+          type: boolean
+          description: Согласие пользователя с условиями сервиса. Для регистрации должно быть true.
+          example: true
+    RegisterUserResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - email
+        - firstName
+        - lastName
+        - phone
+        - status
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: 7b4f91f2-2b8d-4d41-8b37-83e2d2d8d74d
+        email:
+          type: string
+          format: email
+          example: ivan.petrov@example.com
+        firstName:
+          type: string
+          example: Ivan
+        lastName:
+          type: string
+          example: Petrov
+        phone:
+          type: string
+          nullable: true
+          example: '+79991234567'
+        status:
+          type: string
+          enum:
+            - active
+            - pending_email_confirmation
+          example: pending_email_confirmation
+        createdAt:
+          type: string
+          format: date-time
+          example: '2026-06-05T14:20:00Z'
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: string
+              example: VALIDATION_ERROR
+            message:
+              type: string
+              example: Request validation failed
+            fields:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required:
+                  - field
+                  - message
+                properties:
+                  field:
+                    type: string
+                    example: email
+                  message:
+                    type: string
+                    example: Email has invalid format

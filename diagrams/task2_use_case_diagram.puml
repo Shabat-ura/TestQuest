@@ -1,0 +1,44 @@
+@startuml
+title Use Case. Публикация товара на маркетплейсе
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam backgroundColor #FFFFFF
+
+actor "Продавец" as Seller
+actor "Модератор / сервис модерации" as Moderation
+actor "Покупатель" as Buyer
+
+rectangle "Личный кабинет продавца / маркетплейс" {
+  usecase "Создать карточку товара" as UC_Create
+  usecase "Сохранить черновик" as UC_Draft
+  usecase "Заполнить характеристики,\nцену, остаток и изображения" as UC_Fill
+  usecase "Отправить товар\nна публикацию" as UC_Send
+  usecase "Проверить карточку\nна модерации" as UC_Moderate
+  usecase "Опубликовать товар\nна витрине" as UC_Publish
+  usecase "Получить причины отказа" as UC_Reject
+  usecase "Исправить карточку\nи отправить повторно" as UC_Retry
+  usecase "Снять товар с публикации" as UC_Unpublish
+  usecase "Просмотреть товар\nна витрине" as UC_View
+}
+
+Seller --> UC_Create
+Seller --> UC_Draft
+Seller --> UC_Fill
+Seller --> UC_Send
+Seller --> UC_Reject
+Seller --> UC_Retry
+Seller --> UC_Unpublish
+
+Moderation --> UC_Moderate
+Buyer --> UC_View
+
+UC_Create .> UC_Fill : <<include>>
+UC_Send .> UC_Fill : <<include>>
+UC_Send .> UC_Moderate : <<include>>
+UC_Moderate .> UC_Publish : <<extend>>\nесли проверка успешна
+UC_Moderate .> UC_Reject : <<extend>>\nесли есть нарушения
+UC_Retry .> UC_Send : <<include>>
+UC_Publish .> UC_View : <<include>>
+
+@enduml

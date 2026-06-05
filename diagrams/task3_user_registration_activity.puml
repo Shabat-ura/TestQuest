@@ -1,0 +1,108 @@
+@startuml
+title Backend-алгоритм регистрации пользователя
+
+skinparam backgroundColor #FFFFFF
+skinparam activity {
+  BackgroundColor #F8FAFF
+  BorderColor #2F5597
+}
+skinparam diamond {
+  BackgroundColor #FFF2CC
+  BorderColor #C55A11
+}
+
+start
+
+partition "Frontend" {
+  :Пользователь нажимает Register;
+  :Отправить POST /api/v1/users/register;
+}
+
+partition "Backend API" {
+  :Принять запрос;
+  :Проверить Content-Type;
+  if (Content-Type корректный?) then (Да)
+    :Распарсить JSON;
+  else (Нет)
+    :Вернуть 400 Bad Request;
+    stop
+  endif
+
+  if (JSON валиден?) then (Да)
+    :Проверить обязательные поля\nи типы данных;
+  else (Нет)
+    :Вернуть 400 Bad Request;
+    stop
+  endif
+
+  :Нормализовать email,\nтелефон и строковые поля;
+  :Проверить формат email,\nпароль, имя, фамилию, телефон;
+
+  if (Есть ошибки валидации?) then (Да)
+    :Вернуть 400 Validation Error\nсо списком полей;
+    stop
+  else (Нет)
+    :Проверить termsAccepted;
+  endif
+
+  if (Условия приняты?) then (Да)
+    :Проверить rate limit;
+  else (Нет)
+    :Вернуть 422 Terms Not Accepted;
+    stop
+  endif
+
+  if (Лимит превышен?) then (Да)
+    :Вернуть 429 Too Many Requests;
+    stop
+  else (Нет)
+    :Проверить уникальность email;
+  endif
+}
+
+partition "Database" {
+  :Поиск пользователя по email;
+}
+
+partition "Backend API" {
+  if (Email свободен?) then (Да)
+    :Если phone передан,\nпроверить уникальность phone;
+  else (Нет)
+    :Вернуть 409 Email Already Exists;
+    stop
+  endif
+}
+
+partition "Database" {
+  :Поиск пользователя по phone;
+}
+
+partition "Backend API" {
+  if (Phone свободен или не передан?) then (Да)
+    :Сгенерировать userId;
+    :Посчитать password hash;
+    :Открыть транзакцию;
+  else (Нет)
+    :Вернуть 409 Phone Already Exists;
+    stop
+  endif
+}
+
+partition "Database" {
+  :Создать запись пользователя;
+  :Создать verification token\nпри необходимости;
+  :Зафиксировать транзакцию;
+}
+
+partition "Backend API" {
+  :Отправить событие\nна email-подтверждение;
+  :Сформировать ответ\nбез пароля и токенов;
+  :Вернуть 201 Created;
+}
+
+partition "Frontend" {
+  :Показать успешный экран\nсоздания пользователя;
+}
+
+stop
+@enduml
